@@ -7,15 +7,19 @@
 
 import SwiftUI
 
+// struct for books in vertical list format
 struct BookListView: View {
     @EnvironmentObject var inventory: BookInventory
     @State private var showAddedBook = false
     @State private var searchBar = ""
+    @State private var editBook: BookScanInfo?
     
+    //keeps the number of books in the list
     private var totalBookAmount: Int {
         filteredBookList.reduce(0) { $0 + $1.quantity }
     }
     
+    //displays book that it returns
     private var filteredBookList:[BookScanInfo] {
         let text = searchBar.trimmingCharacters(in: .whitespaces)
         if text.isEmpty {
@@ -81,9 +85,13 @@ struct BookListView: View {
             .sheet(isPresented: $showAddedBook) {
                 BookAddView()
             }
+            .sheet(item: $editBook) {
+                book in BookEditView(book: book)
+            }
         }
     }
     
+    //makes one row of the list
     private func bookRow(_ book: BookScanInfo) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 6) {
@@ -99,8 +107,14 @@ struct BookListView: View {
                 .monospacedDigit()
         }
         .padding(.vertical, 4)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            editBook = book
+        }
     }
     
+    
+    //handles deleting a book from the list
     private func deleteSwipedBooks(at offsets: IndexSet) {
         let deleteIds = offsets.map { filteredBookList[$0].id }
         for id in deleteIds {
@@ -108,6 +122,7 @@ struct BookListView: View {
         }
     }
     
+    //shows number of titles in the list and total number of copies
     private var totalCopiesBar: some View {
         HStack {
             Text("\(filteredBookList.count) titles")

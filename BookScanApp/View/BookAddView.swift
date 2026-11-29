@@ -9,7 +9,7 @@ import SwiftUI
 import VisionKit
 
 
-
+// shows camera scanner, has form and variables relating to scanning a barcode, saving and restarting a scan
 struct BookAddView: View {
     @EnvironmentObject var inventory: BookInventory
     @Environment(\.dismiss) private var recycle
@@ -23,6 +23,7 @@ struct BookAddView: View {
     @State private var showScanForm = false
     @State private var errorForm: String?
     
+    //boolean for scanning available and camera access
     private var scannerIsReady: Bool {
         DataScannerViewController.isSupported && DataScannerViewController.isAvailable
     }
@@ -49,35 +50,43 @@ struct BookAddView: View {
         
     }
     
+    //view for scanning, error screen if no scanner or working camera
     private var scanView: some View {
         VStack(spacing: 10) {
+            //if scanner not working lets manual entry without scanner
             if !scannerIsReady {
                 ContentUnavailableView {
                     Label("Scanner is unavailable", systemImage: "camera.badge.ellipsis")
                 } description: {
                     Text("Scanner failure. Enter barcode manually or check permission in Settings")
                 } actions: {
+                    //button to enter ISBN manually without scanner
                     Button("Enter ISBN manually") {
                         showScanForm = true
                     } .tint(.purple)
                         .buttonStyle(.borderedProminent)
                 }
-            } else if let message = scanMsg {
+            }
+            //if barcode was not ISBN barcode or no ML result
+            else if let message = scanMsg {
                 ContentUnavailableView {
                     Label("No scan", systemImage: "barcode.viewfinder")
                 } description: {
                     Text(message)
                 } actions: {
+                    //button to try again
                     Button("Please try again") {
                         scanMsg = nil
                         idOfScanner = UUID()
                     }
                     .tint(.purple)
                     .buttonStyle(.borderedProminent)
+                    //button for manual ISBN
                     Button("Enter ISBN manually") {showScanForm = true}
                 }
                 
             } else {
+                //if scanner working
                 BarcodeView {code in handleScan(code) }
                     .id(idOfScanner)
                 Text("Place book barcode in view of scanner")
@@ -86,7 +95,7 @@ struct BookAddView: View {
                     .padding(.bottom)
             }
         }
-        
+        //prompts to try again if no scan
         .task(id: idOfScanner) {
             try? await Task.sleep(nanoseconds: 8_000_000_000)
             if !Task.isCancelled && !showScanForm && scanMsg == nil && scannerIsReady {
@@ -95,7 +104,7 @@ struct BookAddView: View {
         }
     }
     
-    
+    //form view for isbn field, title field and quantities field
     private var formView: some View {
         Form {
             Section("Book") {
@@ -116,12 +125,14 @@ struct BookAddView: View {
             }
             
             Section {
+                //buttons to scan again or add to list
                 Button("Scan again") {scanRestart() }
                 Button("Add to list") {saveABook() }
             }
         }
     }
     
+    //clears everything for a new scan
     private func scanRestart() {
         textForBarcode = ""
         textForTitle = ""
@@ -132,6 +143,7 @@ struct BookAddView: View {
         showScanForm = false
     }
     
+    // function to save a book, barcode, title and amount.
     private func saveABook() {
         let barcode = textForBarcode.trimmingCharacters(in: .whitespaces)
         let title = textForTitle.trimmingCharacters(in: .whitespaces)
@@ -151,6 +163,7 @@ struct BookAddView: View {
         recycle()
     }
     
+    //checks if barcode is an ISBN book barcode or not an ISBN book barcode
     private func handleScan(_ code:String) {
         if BookScanInfo.correctISBN(code) {
             textForBarcode = code
