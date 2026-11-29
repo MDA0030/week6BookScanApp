@@ -16,9 +16,9 @@ struct BookScanInfo: Codable, Equatable, Identifiable {
     
 }
 
-//extensions to make sure numbers of books are between 1 and 500 and valid ISBN format
+//extensions to make sure numbers of books are between 1 and 999 and valid ISBN format
 extension BookScanInfo {
-    static let mostQuantity = 500
+    static let mostQuantity = 999
     static let leastQuantity = 1
     
     //makes sure IBSN values start with 978 or 979, numbers only and equals 13 digits
